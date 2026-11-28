@@ -7,8 +7,10 @@ use App\Http\Controllers\Api\ApiV1Dot1Controller;
 use App\Http\Controllers\Api\ApiV2Controller;
 use App\Http\Controllers\Api\ApiV2Dot1Controller;
 use App\Http\Controllers\Api\V1\Admin\DomainBlocksController;
+use App\Http\Controllers\Api\V1\Admin\RegistrationBlocksController;
 use App\Http\Controllers\Api\V1\DomainBlockController;
 use App\Http\Controllers\Api\V1\TagsController;
+use App\Http\Controllers\Api\V1Dot2\CollectionsController;
 use App\Http\Controllers\ApiController;
 use App\Http\Controllers\AppRegisterController;
 use App\Http\Controllers\CollectionController;
@@ -60,7 +62,7 @@ Route::redirect('.well-known/change-password', '/settings/password');
 Route::get('api/nodeinfo/2.0.json', [FederationController::class, 'nodeinfo']);
 Route::get('api/service/health-check', [HealthCheckController::class, 'get']);
 Route::post('api/auth/app-code-verify', [AppRegisterController::class, 'verifyCode'])->middleware('throttle:app-code-verify');
-Route::post('api/auth/onboarding', [AppRegisterController::class, 'onboarding'])->middleware('throttle:app-code-verify');
+Route::post('api/auth/onboarding', [AppRegisterController::class, 'onboarding'])->middleware(['throttle:app-code-verify', 'registration.ip']);
 Route::get('storage/m/_v2/{pid}/{mhash}/{uhash}/{f}', [MediaController::class, 'fallbackRedirect']);
 
 Route::prefix('api/v0/groups')->middleware($middleware)->group(function () {
@@ -226,6 +228,15 @@ Route::prefix('api')->group(function () use ($middleware) {
             Route::get('domain_blocks/{id}', [DomainBlocksController::class, 'show'])->middleware($middleware);
             Route::put('domain_blocks/{id}', [DomainBlocksController::class, 'update'])->middleware($middleware);
             Route::delete('domain_blocks/{id}', [DomainBlocksController::class, 'delete'])->middleware($middleware);
+
+            Route::get('registration_blocks', [RegistrationBlocksController::class, 'index'])->middleware($middleware);
+            Route::post('registration_blocks', [RegistrationBlocksController::class, 'create'])->middleware($middleware);
+            Route::post('registration_blocks/test', [RegistrationBlocksController::class, 'test'])->middleware($middleware);
+            Route::get('registration_blocks/export', [RegistrationBlocksController::class, 'export'])->middleware($middleware);
+            Route::post('registration_blocks/import', [RegistrationBlocksController::class, 'import'])->middleware($middleware);
+            Route::get('registration_blocks/{id}', [RegistrationBlocksController::class, 'show'])->middleware($middleware)->whereNumber('id');
+            Route::put('registration_blocks/{id}', [RegistrationBlocksController::class, 'update'])->middleware($middleware)->whereNumber('id');
+            Route::delete('registration_blocks/{id}', [RegistrationBlocksController::class, 'delete'])->middleware($middleware)->whereNumber('id');
         })->middleware($middleware);
     });
 
@@ -334,8 +345,8 @@ Route::prefix('api')->group(function () use ($middleware) {
 
         Route::prefix('auth')->group(function () {
             Route::get('iarpfc', [ApiV1Dot1Controller::class, 'inAppRegistrationPreFlightCheck']);
-            Route::post('iar', [ApiV1Dot1Controller::class, 'inAppRegistration']);
-            Route::post('iarc', [ApiV1Dot1Controller::class, 'inAppRegistrationConfirm']);
+            Route::post('iar', [ApiV1Dot1Controller::class, 'inAppRegistration'])->middleware('registration.ip');
+            Route::post('iarc', [ApiV1Dot1Controller::class, 'inAppRegistrationConfirm'])->middleware(['throttle:app-registration-confirm', 'registration.ip']);
             Route::get('iarer', [ApiV1Dot1Controller::class, 'inAppRegistrationEmailRedirect']);
 
             Route::post('invite/admin/verify', [AdminInviteController::class, 'apiVerifyCheck'])->middleware('throttle:20,120');
@@ -365,6 +376,27 @@ Route::prefix('api')->group(function () use ($middleware) {
             Route::get('carousel', [StoryApiV1Controller::class, 'carouselNext'])->middleware($middleware);
             Route::get('mention-autocomplete', [StoryApiV1Controller::class, 'mentionAutocomplete'])->middleware($middleware);
         });
+
+        Route::prefix('collections')->group(function () use ($middleware) {
+            Route::get('self', [CollectionsController::class, 'mine'])->middleware($middleware);
+            Route::get('settings', [CollectionsController::class, 'settings'])->middleware($middleware);
+            Route::put('settings', [CollectionsController::class, 'updateSettings'])->middleware($middleware);
+            Route::post('/', [CollectionsController::class, 'store'])->middleware($middleware);
+            Route::get('{id}', [CollectionsController::class, 'show'])->middleware($middleware)->whereNumber('id');
+            Route::match(['put', 'patch'], '{id}', [CollectionsController::class, 'update'])->middleware($middleware)->whereNumber('id');
+            Route::delete('{id}', [CollectionsController::class, 'destroy'])->middleware($middleware)->whereNumber('id');
+            Route::get('{id}/items', [CollectionsController::class, 'items'])->middleware($middleware)->whereNumber('id');
+            Route::post('{id}/items', [CollectionsController::class, 'addItems'])->middleware($middleware)->whereNumber('id');
+            Route::delete('{id}/items/{statusId}', [CollectionsController::class, 'removeItem'])->middleware($middleware)->whereNumber(['id', 'statusId']);
+        });
+
+        Route::get('accounts/{id}/collections', [CollectionsController::class, 'accountCollections'])->middleware($middleware)->whereNumber('id');
+
+        Route::get('statuses/{id}/collections', [CollectionsController::class, 'statusCollections'])->middleware($middleware)->whereNumber('id');
+        Route::post('statuses/{id}/collections', [CollectionsController::class, 'updateStatusCollections'])->middleware($middleware)->whereNumber('id');
+        Route::get('statuses/{id}/collected_by', [CollectionsController::class, 'collectedBy'])->middleware($middleware)->whereNumber('id');
+        Route::delete('statuses/{id}/collected_by', [CollectionsController::class, 'removeFromAllCollections'])->middleware($middleware)->whereNumber('id');
+        Route::delete('statuses/{id}/collected_by/{collectionId}', [CollectionsController::class, 'removeFromCollection'])->middleware($middleware)->whereNumber(['id', 'collectionId']);
     });
 
     Route::prefix('v2.1')->group(function () use ($middleware) {
@@ -411,6 +443,7 @@ Route::prefix('api')->group(function () use ($middleware) {
         Route::get('instances/get', [AdminApiController::class, 'getInstance'])->middleware($middleware);
         Route::post('instances/moderate', [AdminApiController::class, 'moderateInstance'])->middleware($middleware);
         Route::post('instances/refresh-stats', [AdminApiController::class, 'refreshInstanceStats'])->middleware($middleware);
+        Route::post('instances/delivery-reset', [AdminApiController::class, 'resetInstanceDelivery'])->middleware($middleware);
         Route::get('instance/stats', [AdminApiController::class, 'getAllStats'])->middleware($middleware);
         Route::get('posts/list', [AdminApiController::class, 'getPosts'])->middleware($middleware);
         Route::get('posts/get', [AdminApiController::class, 'getPost'])->middleware($middleware);

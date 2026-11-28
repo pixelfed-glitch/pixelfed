@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\UserOidcMapping;
 use App\Rules\EmailNotBanned;
+use App\Rules\NotRegistrationBlocked;
 use App\Rules\ValidUsername;
 use App\Services\EmailService;
+use App\Services\RegistrationBlockService;
 use App\Services\UserOidcService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -59,6 +61,12 @@ class RemoteOidcController extends Controller
 
         $mappedUser = UserOidcMapping::where('oidc_id', $userInfoId)->first();
         if ($mappedUser) {
+            abort_if(
+                RegistrationBlockService::loginBlocked($request->ip(), $mappedUser->user),
+                403,
+                RegistrationBlockService::LOGIN_MESSAGE
+            );
+
             $this->guarder()->login($mappedUser->user);
 
             // OIDC accounts have a random, unknowable password, so they can
@@ -71,6 +79,7 @@ class RemoteOidcController extends Controller
         }
 
         abort_if(EmailService::isBanned($userInfoData['email']), 400, 'Banned email.');
+        abort_if(RegistrationBlockService::ipBlocked($request->ip()), 403, RegistrationBlockService::IP_MESSAGE);
 
         $user = $this->createUser([
             'username' => $this->ensure_valid_username($userInfoData[config('remote-auth.oidc.field_username')]),
@@ -101,6 +110,7 @@ class RemoteOidcController extends Controller
                 'max:255',
                 'unique:users',
                 new EmailNotBanned,
+                new NotRegistrationBlocked('email'),
             ],
             'username' => [
                 'required',
@@ -108,6 +118,7 @@ class RemoteOidcController extends Controller
                 'max:30',
                 'unique:users,username',
                 new ValidUsername,
+                new NotRegistrationBlocked('username'),
             ],
             'name' => 'nullable|max:30',
         ]);

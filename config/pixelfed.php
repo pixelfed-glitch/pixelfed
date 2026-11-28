@@ -24,7 +24,7 @@ return [
     |
     */
     // GLITCH MODIFIED: glitch version string, set by CI via PIXELFED_VERSION
-    'version' => env('PIXELFED_VERSION', '0.15.2+glitch.1.13.2?'),
+    'version' => env('PIXELFED_VERSION', '0.15.2+glitch.1.14.0?'),
 
     /*
     |--------------------------------------------------------------------------
@@ -253,7 +253,7 @@ return [
         ],
     ],
 
-    'max_collection_length' => (int) env('PF_MAX_COLLECTION_LENGTH', 100),
+    'max_collection_length' => (int) env('PF_MAX_COLLECTION_LENGTH', 1000),
 
     // GLITCH MODIFIED: wider default media types (.mov is video/quicktime)
     'media_types' => env('MEDIA_TYPES', 'image/jpeg,image/jpg,image/png,image/webp,image/gif,image/avif,image/heic,video/mp4,video/quicktime'),

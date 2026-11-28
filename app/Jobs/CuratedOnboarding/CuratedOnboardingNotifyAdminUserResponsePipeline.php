@@ -12,7 +12,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Mail;
 
-// GLITCH MODIFIED: new job, upstream defines on_user_response and the mailable but never sends it
 class CuratedOnboardingNotifyAdminUserResponsePipeline implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
