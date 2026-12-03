@@ -7,6 +7,7 @@ use App\Jobs\CuratedOnboarding\CuratedOnboardingNotifyAdminUserResponsePipeline;
 use App\Mail\CuratedRegisterConfirmEmail;
 use App\Models\CuratedRegister;
 use App\Models\CuratedRegisterActivity;
+use App\Rules\NotRegistrationBlocked;
 use App\Rules\ValidUsername;
 use App\Services\EmailService;
 use Illuminate\Contracts\View\View;
@@ -136,7 +137,6 @@ class CuratedRegisterController extends Controller
 
         CuratedRegister::findOrFail($crid)->update(['user_has_responded' => true]);
 
-        // GLITCH MODIFIED: email admins about the reply (upstream: on_user_response never read)
         if (config('instance.curated_registration.notify.admin.on_user_response')) {
             CuratedOnboardingNotifyAdminUserResponsePipeline::dispatch($act);
         }
@@ -296,8 +296,8 @@ class CuratedRegisterController extends Controller
         }
         $this->preCheck(true);
         $rules = [
-            'sid' => 'required',
-            'code' => 'required',
+            'sid' => 'required|integer',
+            'code' => 'required|string|max:255',
         ];
         $messages = [];
         if ($this->curatedCaptchaEnabled()) {
@@ -391,6 +391,7 @@ class CuratedRegisterController extends Controller
                 'unique:curated_registers',
                 'unique:users',
                 new ValidUsername,
+                new NotRegistrationBlocked('username'),
             ],
             'email' => [
                 'required',
@@ -405,6 +406,7 @@ class CuratedRegisterController extends Controller
                         return $fail('Email is invalid.');
                     }
                 },
+                new NotRegistrationBlocked('email'),
             ],
             'password' => 'required|min:8',
             'password_confirmation' => 'required|same:password',
@@ -431,6 +433,7 @@ class CuratedRegisterController extends Controller
                         return $fail('Email is invalid.');
                     }
                 },
+                new NotRegistrationBlocked('email'),
             ],
         ]);
         $cr = new CuratedRegister;

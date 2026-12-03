@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\ImageOptimizePipeline\ImageOptimize;
 use App\Jobs\MediaPipeline\MediaDeletePipeline;
+use App\Jobs\MediaPipeline\ProcessImage;
 use App\Jobs\VideoPipeline\VideoThumbnail;
 use App\Models\Media;
 use App\Models\User;
@@ -148,7 +148,9 @@ class ApiV2Controller extends Controller
         $res['registrations']['enabled'] = (bool) config_cache('pixelfed.open_registration');
         $res['registrations']['approval_required'] = (bool) config_cache('instance.curated_registration.enabled');
 
-        return response()->json($res, 200, [], JSON_UNESCAPED_SLASHES);
+        return response()->json($res, 200, [
+            'Access-Control-Allow-Origin' => '*',
+        ], JSON_UNESCAPED_SLASHES);
     }
 
     /**
@@ -325,7 +327,7 @@ class ApiV2Controller extends Controller
             case 'image/webp':
             case 'image/heic':
             case 'image/avif':
-                ImageOptimize::dispatch($media)->onQueue('mmo');
+                ProcessImage::dispatch($media);
                 break;
 
             case 'video/mp4':

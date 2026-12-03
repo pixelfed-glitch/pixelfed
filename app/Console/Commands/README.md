@@ -31,12 +31,15 @@ full argument and option list.
 | `admin:invite`                          | Create an invite link.                                                                                                                                                                                              |
 | `backup:cloud`                          | Send backups to cloud storage.                                                                                                                                                                                      |
 | `email:bancheck`                        | Check user emails against banned domains.                                                                                                                                                                           |
+| `admin:registration-blocks`             | Manage registration blocks (`list`, `add <type> <pattern>`, `remove <id>`, `test`) and `scan` existing accounts against them (read-only, `--days`, `--type`, `--limit`). |
 | `app:captcha-toggle-command`            | Show captcha status and optionally disable it.                                                                                                                                                                      |
 | `app:curated-onboarding`                | Manage curated onboarding applications.                                                                                                                                                                             |
 | `app:delete-remote-profile`             | Delete a remote profile.                                                                                                                                                                                            |
 | `import:cities`                         | Import the cities dataset into the database.                                                                                                                                                                        |
 | `import:emojis`                         | Import custom emojis from a `tar.gz` archive (supports `--prefix`/`--suffix`).                                                                                                                                      |
+| `c2pa:generate-signer`                  | Create an instance CA and ES256 signing certificate for Content Credentials (C2PA). |
 | `app:instance-manager`                  | Manage federated instances.                                                                                                                                                                                         |
+| `app:delivery-hosts`                    | Inspect and reset the ActivityPub delivery circuit breaker (`list` with `--state=all,failing,open,failed`, `show <domain>`, `reset <domain>`, `reset-failed`). Hosts down for 7+ days are marked failed. |
 | `unstable:MediaMoveStorageCloudToCloud` | Cold-migrate media from an old S3 bucket to the current cloud bucket, verifying each copy.                                                                                                                          |
 | `unstable:MediaMoveStorageCloudToLocal` | Migrate cloud media back to local storage (download, verify, rewrite URLs, optionally delete cloud copy).                                                                                                           |
 | `admin:MediaMoveStorageLocalToCloud`    | Migrate local media to cloud storage (upload, verify, rewrite URLs, delete local copy).                                                                                                                             |
@@ -47,6 +50,7 @@ full argument and option list.
 | `ap:update-actors`                      | Send Update Actor activities to known remote servers (`--force`).                                                                                                                                                   |
 | `video:thumbnail`                       | Generate missing video thumbnails.                                                                                                                                                                                  |
 | `storage:maintenance`                   | Sweep stale `remcache` temp files and prune empty directories left by the media/story/avatar/import flows. Quiet by default (`-v` for detail); supports `--hours`, `--only` (`remcache`,`empty-dirs`), `--dry-run`. |
+| `statuses:remove-remote`                | Hard delete remote statuses fetched more than `--days` (default 90) ago that no local account interacted with, plus their side rows (likes, mentions, hashtags, media, polls). Supports `--dry-run`, `--skip-media`, `--limit`, `--sleep`, `--start-id`. |
 
 ## Dev
 
@@ -128,6 +132,7 @@ Read-only inspectors for troubleshooting. They do not modify data.
 
 | Command          | Description                                                                                                 |
 | ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `c2pa:status`    | Show the Content Credentials (C2PA) driver, trust anchors, signer certificate and stored counts.             |
 | `status:post`    | Show detailed metadata for a post and its media, including stored vs expected media URLs.                   |
 | `status:profile` | Show detailed metadata for a local or remote profile (federation-aware).                                    |
 | `status:user`    | Show detailed diagnostics for a user account (login & password reset), with recent account logs (`--logs`). |

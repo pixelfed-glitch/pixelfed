@@ -7,6 +7,7 @@ use App\Jobs\MediaPipeline\MediaDeletePipeline;
 use App\Models\AccountInterstitial;
 use App\Models\Bookmark;
 use App\Models\CollectionItem;
+use App\Models\CollectionItemRemoval;
 use App\Models\DirectMessage;
 use App\Models\Like;
 use App\Models\Media;
@@ -29,6 +30,7 @@ use App\Services\FractalService;
 use App\Services\NotificationService;
 use App\Services\QuoteService;
 use App\Services\Status\ReplyCleanupService;
+use App\Services\Status\StatusAudienceService;
 use App\Services\StatusService;
 use App\Transformer\ActivityPub\Verb\DeleteNote;
 use Illuminate\Bus\Queueable;
@@ -128,7 +130,7 @@ class StatusDelete implements ShouldQueue
         try {
             $status->setRelation('profile', $profile);
 
-            $inboxes = array_values($profile->getAudienceInbox());
+            $inboxes = StatusAudienceService::inboxes($status, $profile);
 
             if ($inboxes === []) {
                 return null;
@@ -197,6 +199,7 @@ class StatusDelete implements ShouldQueue
                 CollectionService::removeItem($col->collection_id, $col->object_id);
                 $col->delete();
             });
+        CollectionItemRemoval::whereStatusId($status->id)->delete();
 
         $dmIds = DirectMessage::whereStatusId($status->id)->pluck('id');
         if ($dmIds->isNotEmpty()) {

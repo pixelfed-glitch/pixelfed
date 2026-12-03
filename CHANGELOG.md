@@ -1,5 +1,47 @@
 # Release Notes
 
+## [v0.15.2-glitch.1.14.0](https://github.com/pixelfed-glitch/pixelfed/compare/v0.15.2-glitch.1.13.2...v0.15.2-glitch.1.14.0)
+
+Syncs Glitch with upstream Pixelfed `dev`. Adds new migrations, so back up the database before upgrading.
+
+### Glitch Updates
+- Docker image
+  - Each container now builds its own config, route and event cache at startup from its own `.env`, instead of sharing a mounted `bootstrap/cache` volume. Compiled Blade views are built into the image (`VIEW_COMPILED_PATH`) (#79) ([36f5c4d25](https://github.com/pixelfed-glitch/pixelfed/commit/36f5c4d25))
+  - `DOCKER_APP_HOST_CACHE_PATH` and the `09-cache.sh` entrypoint script are removed. Drop the `bootstrap/cache` mount from existing Compose files (#79) ([36f5c4d25](https://github.com/pixelfed-glitch/pixelfed/commit/36f5c4d25))
+  - `worker` and `cron` containers exit with a clear error when `storage/` or `APP_KEY` isn't ready yet, instead of failing later (#79) ([36f5c4d25](https://github.com/pixelfed-glitch/pixelfed/commit/36f5c4d25))
+  - Compose volume mounts carry the `:z` SELinux label (#79) ([36f5c4d25](https://github.com/pixelfed-glitch/pixelfed/commit/36f5c4d25))
+- Glitch landing page branding carried over to upstream's new landing design
+
+### Added (from Upstream)
+- New landing page design ([e33978f53](https://github.com/pixelfed-glitch/pixelfed/commit/e33978f53))
+- Registration blocks by IP, email or username, managed in the admin dashboard or with `admin:registration-blocks`, with import/export and optional login blocking ([470ecdf76](https://github.com/pixelfed-glitch/pixelfed/commit/470ecdf76), [ac1afa777](https://github.com/pixelfed-glitch/pixelfed/commit/ac1afa777), [a8108fcdf](https://github.com/pixelfed-glitch/pixelfed/commit/a8108fcdf))
+- IP moderation tools: country and ASN datasets (`app:ip-data`), signup network shown on new accounts, and "Delete + Ban IP + Username" in the admin dashboard and reports ([d18955b19](https://github.com/pixelfed-glitch/pixelfed/commit/d18955b19), [0238a6aed](https://github.com/pixelfed-glitch/pixelfed/commit/0238a6aed), [3a30c13ca](https://github.com/pixelfed-glitch/pixelfed/commit/3a30c13ca))
+- C2PA content credentials, off by default. Enable with `PF_C2PA_ENABLED`, signing with `PF_C2PA_SIGN`. See `config/c2pa.php` and the `c2pa:status` and `c2pa:generate-signer` commands ([05bbc9a7f](https://github.com/pixelfed-glitch/pixelfed/commit/05bbc9a7f), [c1456785f](https://github.com/pixelfed-glitch/pixelfed/commit/c1456785f))
+- Collections v1.2 API, collection privacy settings and `can_collect` federation for remote actors ([9a420a7d3](https://github.com/pixelfed-glitch/pixelfed/commit/9a420a7d3), [743e4eb17](https://github.com/pixelfed-glitch/pixelfed/commit/743e4eb17), [6f473fdd5](https://github.com/pixelfed-glitch/pixelfed/commit/6f473fdd5))
+- Federation delivery circuit breaker: hosts that keep failing are paused and marked failed after `AP_DELIVERY_FAIL_AFTER_DAYS` (default 7). Inspect with `app:delivery-hosts` or reset from the admin instances page ([9b2d050c9](https://github.com/pixelfed-glitch/pixelfed/commit/9b2d050c9), [e9c2a6da7](https://github.com/pixelfed-glitch/pixelfed/commit/e9c2a6da7))
+- `statuses:remove-remote` command to remove remote statuses (#7923) ([737f670c8](https://github.com/pixelfed-glitch/pixelfed/commit/737f670c8))
+- Admin report cleanup and dismiss actions, account delete from remote reports, and wildcard user search on bio and website ([06409baa2](https://github.com/pixelfed-glitch/pixelfed/commit/06409baa2), [10a42725c](https://github.com/pixelfed-glitch/pixelfed/commit/10a42725c), [b375e6f3c](https://github.com/pixelfed-glitch/pixelfed/commit/b375e6f3c))
+- CORS headers on the public config and instance endpoints ([66542d626](https://github.com/pixelfed-glitch/pixelfed/commit/66542d626))
+
+### Updates (from Upstream)
+- Upstream adopted the Glitch curated registration reply email (`INSTANCE_CUR_REG_NOTIFY_ADMIN_ON_USER_RESPONSE`), so it's no longer a Glitch change ([52df52e26](https://github.com/pixelfed-glitch/pixelfed/commit/52df52e26))
+- Image pipeline refactor: fewer redundant optimize, blurhash and thumbnail passes. Uploads now go through a new `media-store` Horizon queue ([1b3b3ef94](https://github.com/pixelfed-glitch/pixelfed/commit/1b3b3ef94))
+- Faster account deletion using the delivery circuit breaker ([e98e59a0b](https://github.com/pixelfed-glitch/pixelfed/commit/e98e59a0b))
+- Status deletes now also reach repliers and mentioned accounts ([6363bedf3](https://github.com/pixelfed-glitch/pixelfed/commit/6363bedf3))
+- Fix followers-only replies leaking in the comments endpoint ([1483d0391](https://github.com/pixelfed-glitch/pixelfed/commit/1483d0391), [02e8298ff](https://github.com/pixelfed-glitch/pixelfed/commit/02e8298ff))
+- Fix Accept and Undo handlers and undo follow (#8004, #8005, #8006) ([78e423697](https://github.com/pixelfed-glitch/pixelfed/commit/78e423697), [e104ec4e1](https://github.com/pixelfed-glitch/pixelfed/commit/e104ec4e1), [83cc446ff](https://github.com/pixelfed-glitch/pixelfed/commit/83cc446ff))
+- Fix actor JSON escaping (#7979) ([a2ad81fe2](https://github.com/pixelfed-glitch/pixelfed/commit/a2ad81fe2))
+- Reject inbox requests with unparsable signatures, and block same-host spoofed deletes ([ea65a1a12](https://github.com/pixelfed-glitch/pixelfed/commit/ea65a1a12), [a782bba63](https://github.com/pixelfed-glitch/pixelfed/commit/a782bba63))
+- Story replies and reactions are stripped of HTML ([692d15491](https://github.com/pixelfed-glitch/pixelfed/commit/692d15491))
+- Better PHP memory limit handling ([c0926a01b](https://github.com/pixelfed-glitch/pixelfed/commit/c0926a01b))
+- Laravel and Symfony 8.1.11 package updates ([08f902507](https://github.com/pixelfed-glitch/pixelfed/commit/08f902507), [258043d6e](https://github.com/pixelfed-glitch/pixelfed/commit/258043d6e))
+
+### Potential Breaking Change Note
+- `AP_DELIVERY_MAX_BACKOFF` default drops from 604800 (7 days) to 86400 (1 day).
+- `PF_MAX_COLLECTION_LENGTH` default rises from 100 to 1000.
+- Queue workers not run through Horizon must also process the new `media-store` queue, or uploads will stall.
+
+
 # [v0.15.2-glitch.1.13.2](https://github.com/pixelfed-glitch/pixelfed/compare/v0.15.2-glitch.1.13.1...v0.15.2-glitch.1.13.2)
 
 ## Glitch Updates
