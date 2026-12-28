@@ -282,9 +282,10 @@ class CuratedRegisterController extends Controller
                 'from_user' => false,
                 'action_required' => false,
             ]);
-
-            Mail::to($cur->email)->send(new CuratedRegisterConfirmEmail($cur));
         });
+
+        // Queue after the transaction, so the worker reads the new verify_code
+        Mail::to($cur->email)->queue(new CuratedRegisterConfirmEmail($cur));
 
         return view('auth.curated-register.resent-confirmation');
     }
@@ -445,6 +446,6 @@ class CuratedRegisterController extends Controller
         $cr->verify_code = Str::random(40);
         $cr->save();
 
-        Mail::to($cr->email)->send(new CuratedRegisterConfirmEmail($cr));
+        Mail::to($cr->email)->queue(new CuratedRegisterConfirmEmail($cr));
     }
 }
